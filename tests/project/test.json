@@ -5,7 +5,7 @@
     "name": "Evelyn",
     "role": "StudyNook · your guide"
   },
-  "welcome": "Hi, I'm Sam. Thanks for helping us test our new room booking site. I'll talk you through four short tasks, one at a time. There are no wrong answers. We're testing the site, not you.",
+  "welcome": "Hi, I'm Evelyn. Thanks for helping us test our new room booking site. I'll talk you through three short tasks, one at a time. There are no wrong answers. We're testing the site, not you.",
   "prototype": {
     "start": "index.html"
   },
