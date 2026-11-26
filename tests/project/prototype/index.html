@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-color-mode="light" data-light-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyNook Room Booking</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@primer/css@21.5.1/dist/primer.css">
+<style>
+/* Accent colour: one blue for primary buttons, links and the selected tab.
+   Both old and new Primer variable names are set. */
+:root{
+  --button-primary-bgColor-rest:#0969da; --button-primary-bgColor-hover:#0860ca;
+  --button-primary-bgColor-active:#0757ba; --button-primary-bgColor-disabled:#0969da;
+  --button-primary-fgColor-rest:#fff; --button-primary-borderColor-rest:#0757ba;
+  --button-primary-borderColor-hover:#0757ba;
+  --color-btn-primary-bg:#0969da; --color-btn-primary-hover-bg:#0860ca;
+  --color-btn-primary-selected-bg:#0757ba; --color-btn-primary-text:#fff;
+  --underlineNav-borderColor-active:#0969da; --color-primer-border-active:#0969da;
+}
+/* Small layout adjustments only */
+body{min-height:100vh}
+.wrap{max-width:1012px;margin:0 auto;padding-left:16px;padding-right:16px}
+.narrow{max-width:600px}
+.Header{flex-wrap:nowrap}
+.Header .wrap{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px}
+.brand{display:flex;align-items:center;gap:8px}
+.UnderlineNav-item{white-space:nowrap}
+.btn,.form-control,.form-select{min-height:40px}
+a.btn{display:inline-flex;align-items:center;justify-content:center}
+.btn-link{min-height:24px}
+.form-select,.form-control{width:100%;font-size:16px}
+.form-group{margin-top:0}
+.form-group .note.error-text{display:block;margin:4px 0 0}
+[aria-invalid="true"]{border-color:#cf222e!important}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.actions{display:flex;flex-direction:column;gap:8px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.check{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-weight:400}
+.check input{width:18px;height:18px;margin:1px 0 0;flex:none}
+.labels{display:flex;flex-wrap:wrap;gap:4px}
+.photo{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:180px}
+.thumb{width:56px;height:56px;display:flex;align-items:center;justify-content:center;flex:none}
+.room-row{display:flex;gap:12px;align-items:flex-start}
+.grow{flex:1;min-width:0}
+dl.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0}
+dl.facts dt{font-weight:600}
+dl.facts dd{margin:0}
+.ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+[hidden]{display:none!important}
+h1:focus{outline:none}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,h1:focus-visible{outline:3px solid #0969da!important;outline-offset:2px!important}
+.Header a:focus-visible,.Header button:focus-visible{outline-color:#fff!important}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:8px;top:8px;z-index:50}
+@media (min-width:860px){
+  .actions{flex-direction:row;flex-wrap:wrap}
+  .layout.filters-layout{grid-template-columns:250px minmax(0,1fr)}
+  .layout.room-layout{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+  .photo{min-height:280px}
+}
+</style>
+</head>
+<body class="color-bg-subtle">
+
+<button type="button" class="btn skip" id="skip-to-content">Skip to main content</button>
+
+<!-- SHARED: header and navigation -->
+<header>
+  <div class="Header color-bg-accent-emphasis px-0">
+    <div class="wrap">
+      <a href="#home" class="Header-link brand f4" id="brand-home">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5l8-2v18M12 6h8v15M2 21h20"/><circle cx="9" cy="12" r="1"/></svg>
+        StudyNook
+      </a>
+      <button type="button" class="btn btn-sm" id="open-account" data-soon>Account</button>
+    </div>
+  </div>
+  <nav class="UnderlineNav color-bg-default" aria-label="Main">
+    <div class="UnderlineNav-body wrap width-full">
+      <a class="UnderlineNav-item" href="#home" id="nav-find">Find a room</a>
+      <a class="UnderlineNav-item" href="#bookings" id="nav-bookings">My bookings <span class="Counter ml-1" id="booking-count">0</span></a>
+      <button type="button" class="UnderlineNav-item" id="nav-help" data-soon>Help</button>
+    </div>
+  </nav>
+</header>
+
+<main id="main" class="wrap py-4">
+  <div id="soon" role="status" aria-live="polite"></div>
+
+<!-- ===================== SCREEN 1: HOME / QUICK SEARCH (#home) ===================== -->
+<section id="screen-home" aria-labelledby="h-home" hidden>
+  <div class="narrow mx-auto">
+    <h1 id="h-home" class="h2 mb-1" tabindex="-1">Find a quiet study room</h1>
+    <p class="color-fg-muted">Book a room on campus between lectures. All fields are required.</p>
+    <div id="search-errors"></div>
+    <form id="search-form" class="Box p-3 color-bg-default" novalidate>
+      <div class="form-group">
+        <div class="form-group-header"><label for="date">Date</label></div>
+        <div class="form-group-body"><input class="form-control input-block" type="date" id="date" aria-describedby="date-hint date-error"></div>
+        <p class="note" id="date-hint"></p>
+        <p class="note error-text color-fg-danger" id="date-error" hidden></p>
+      </div>
+      <div class="two">
+        <div class="form-group">
+          <div class="form-group-header"><label for="start">Start time</label></div>
+          <div class="form-group-body"><select class="form-select" id="start" aria-describedby="start-error"></select></div>
+          <p class="note error-text color-fg-danger" id="start-error" hidden></p>
+        </div>
+        <div class="form-group">
+          <div class="form-group-header"><label for="end">End time</label></div>
+          <div class="form-group-body"><select class="form-select" id="end" aria-describedby="end-error"></select></div>
+          <p class="note error-text color-fg-danger" id="end-error" hidden></p>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="form-group-header"><label for="size">Group size (including you)</label></div>
+        <div class="form-group-body"><select class="form-select" id="size" aria-describedby="size-error"></select></div>
+        <p class="note error-text color-fg-danger" id="size-error" hidden></p>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="search-rooms">Search rooms</button>
+    </form>
+    <div class="Box mt-3 p-3 color-bg-default">
+      <h2 class="h4 mb-1">Before you book</h2>
+      <p class="color-fg-muted mb-2">You can book up to 3 hours at a time, up to 14 days ahead.</p>
+      <button type="button" class="btn-link" id="open-campus-map" data-soon>View campus map</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SCREEN 2: RESULTS LIST (#results) ===================== -->
+<section id="screen-results" aria-labelledby="h-results" hidden>
+  <h1 id="h-results" class="h2 mb-1" tabindex="-1">Available rooms</h1>
+  <div class="d-flex flex-wrap flex-items-center flex-justify-between mb-3" style="gap:8px">
+    <p class="mb-0 color-fg-muted" id="search-summary"></p>
+    <a href="#home" class="btn btn-sm" id="change-search">Change search</a>
+  </div>
+  <div id="results-notice" role="alert"></div>
+  <div class="layout filters-layout">
+    <details class="Box color-bg-default" id="filters">
+      <summary class="Box-header text-bold" id="toggle-filters">Filters <span class="Counter" id="filter-count">0</span></summary>
+      <div class="Box-body">
+        <div class="form-group">
+          <div class="form-group-header"><label for="building">Building</label></div>
+          <div class="form-group-body"><select class="form-select" id="building"></select></div>
+        </div>
+        <fieldset class="border-0 p-0 m-0 mb-2">
+          <legend class="text-bold mb-1">Facilities (room must have all ticked)</legend>
+          <div id="facility-filters"></div>
+        </fieldset>
+        <button type="button" class="btn btn-sm" id="clear-filters">Clear filters</button>
+      </div>
+    </details>
+    <div class="grow">
+      <h2 class="h4 mb-2" id="result-count" aria-live="polite"></h2>
+      <div id="available-list"></div>
+      <div id="unavailable-list"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SCREEN 3: ROOM DETAILS (#room) ===================== -->
+<section id="screen-room" aria-labelledby="h-room" hidden>
+  <nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="list-style-none">
+      <li class="breadcrumb-item"><a href="#results" id="back-to-results">Back to results</a></li>
+      <li class="breadcrumb-item breadcrumb-item-selected" aria-current="page" id="crumb-room"></li>
+    </ol>
+  </nav>
+  <h1 id="h-room" class="h2 mb-3" tabindex="-1"></h1>
+  <div id="room-body"></div>
+</section>
+
+<!-- ===================== SCREEN 4: CONFIRM BOOKING (#confirm) ===================== -->
+<section id="screen-confirm" aria-labelledby="h-confirm" hidden>
+  <div class="narrow mx-auto">
+    <h1 id="h-confirm" class="h2 mb-1" tabindex="-1">Confirm your booking</h1>
+    <p class="color-fg-muted">Your room isn't booked until you select Confirm booking.</p>
+    <div id="confirm-errors"></div>
+    <div class="Box color-bg-default mb-3">
+      <div class="Box-header"><h2 class="Box-title">Booking details</h2></div>
+      <div class="Box-body"><dl class="facts" id="confirm-summary"></dl></div>
+      <div class="Box-footer actions">
+        <a href="#home" class="btn btn-sm" id="edit-search">Change date, time or group size</a>
+        <a href="#results" class="btn btn-sm" id="choose-another-room">Choose a different room</a>
+      </div>
+    </div>
+    <form id="confirm-form" class="Box p-3 color-bg-default" novalidate>
+      <div class="form-group">
+        <div class="form-group-header"><label for="title">Booking name</label></div>
+        <div class="form-group-body"><input class="form-control input-block" type="text" id="title" maxlength="40" autocomplete="off" aria-describedby="title-hint title-error"></div>
+        <p class="note" id="title-hint">A short name to help you find it later, for example "Biology group project".</p>
+        <p class="note error-text color-fg-danger" id="title-error" hidden></p>
+      </div>
+      <div class="form-group">
+        <label class="check" for="rules"><input type="checkbox" id="rules" aria-describedby="rules-text rules-error"> I agree to the study room rules</label>
+        <p class="note" id="rules-text">Keep noise low, leave the room tidy and arrive within 15 minutes or the room may be released.</p>
+        <p class="note error-text color-fg-danger" id="rules-error" hidden></p>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="confirm-booking">Confirm booking</button>
+        <a href="#room" class="btn" id="back-to-room">Back to room details</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ===================== SCREEN 5: SUCCESS (#success) ===================== -->
+<section id="screen-success" aria-labelledby="h-success" hidden>
+  <div class="narrow mx-auto">
+    <div class="flash flash-success mb-3" role="status">
+      <h1 id="h-success" class="h2 mb-1" tabindex="-1">Room booked</h1>
+      <p class="mb-0">Your booking is confirmed.</p>
+    </div>
+    <div class="Box color-bg-default mb-3">
+      <div class="Box-body text-center">
+        <p class="mb-1 color-fg-muted">Booking reference</p>
+        <p class="f2 text-bold mb-0 ref" id="success-ref"></p>
+      </div>
+      <div class="Box-footer"><dl class="facts" id="success-summary"></dl></div>
+    </div>
+    <div class="actions">
+      <a href="#bookings" class="btn btn-primary" id="view-my-bookings">Check it in My bookings</a>
+      <a href="#home" class="btn" id="book-another">Book another room</a>
+      <button type="button" class="btn" id="add-to-calendar" data-soon>Add to calendar</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SCREEN 6: MY BOOKINGS (#bookings) ===================== -->
+<section id="screen-bookings" aria-labelledby="h-bookings" hidden>
+  <div class="narrow mx-auto">
+    <h1 id="h-bookings" class="h2 mb-3" tabindex="-1">My bookings</h1>
+    <div id="bookings-notice" role="status"></div>
+    <div id="bookings-list"></div>
+  </div>
+</section>
+</main>
+
+<!-- SHARED: footer -->
+<footer class="wrap py-4 text-center color-fg-muted f6">
+  <p class="mb-1">StudyNook prototype. All rooms and bookings are made up.</p>
+  <a href="#home" id="reset-prototype">Reset prototype</a>
+</footer>
+
+<script>
+(function(){
+"use strict";
+/* ---------- Fake in-memory data ---------- */
+document.documentElement.setAttribute('data-color-mode','light');
+document.documentElement.setAttribute('data-light-theme','light');
+
+var BUILDINGS = {
+  alder:{name:'Alder Library', area:'North Quad', tone:'color-bg-accent'},
+  beacon:{name:'Beacon Hub', area:'Students’ Union side', tone:'color-bg-success'},
+  cedar:{name:'Cedar House', area:'South Campus', tone:'color-bg-attention'}
+};
+var FACILITIES = ['Whiteboard','Display screen','Plug sockets','Step-free access','Natural light'];
+/* booked = times already taken TOMORROW, as [start, end] in 24-hour decimals */
+function R(code,b,floor,cap,f,about,booked){return {code:code,id:code.toLowerCase(),b:b,floor:floor,cap:cap,f:f,about:about,booked:booked||[]};}
+var ROOMS = [
+  R('A104','alder','First floor',4,[0,2,4],'A calm corner room beside the science shelves.',[[13,15]]),
+  R('A112','alder','First floor',2,[2,3],'A small pod for pairs or quiet one-to-one revision.'),
+  R('A207','alder','Second floor',6,[0,1,2,3],'A bright room with one large table, in the silent study wing.',[[10,12]]),
+  R('A301','alder','Third floor',10,[0,1,2,4],'The largest room in the library, with a long table.',[[14,18]]),
+  R('B1','beacon','Ground floor',5,[1,2,3],'Near the main entrance, with a wall-mounted screen.',[[9,11]]),
+  R('B2','beacon','Ground floor',8,[0,1,2,3],'A roomy space suited to project groups.',[[15,17]]),
+  R('B3','beacon','First floor',4,[0,2,4],'A compact room overlooking the courtyard.',[[17,19]]),
+  R('C05','cedar','Ground floor',3,[0,2,3],'A snug room off the quiet corridor.',[[14,15]]),
+  R('C11','cedar','First floor',4,[1,2],'A simple room with a round table and a screen.',[[12,14.5]]),
+  R('C12','cedar','First floor',6,[0,2,4],'An airy room with two whiteboard walls.',[[17,18]])
+];
+
+var state;
+function freshState(){
+  return {search:null, form:{date:'',start:'',end:'',size:''}, building:'all', facilities:[], roomId:null,
+          draft:{title:'',rules:false}, bookings:[], lastRef:null, nextNo:1, pendingCancel:null, notice:'', resultsNotice:''};
+}
+state = freshState();
+
+/* ---------- Helpers ---------- */
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pad(n){return (n<10?'0':'')+n;}
+function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function dayFromNow(n){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d;}
+function longDate(s){var p=s.split('-');return new Date(+p[0],p[1]-1,+p[2],12).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).replace(',','');}
+function time(n){return pad(Math.floor(n))+':'+(n%1?'30':'00');}
+function label12(n){var h=Math.floor(n),m=n%1?':30':'';return time(n)+' ('+((h%12)||12)+m+(h<12?'am':'pm')+')';}
+function range(a,b){return time(a)+' to '+time(b);}
+function people(n){return n+(n===1?' person':' people');}
+function room(id){return ROOMS.filter(function(r){return r.id===id;})[0];}
+function overlaps(a,b,c,d){return a<d && c<b;}
+/* Returns the clashing [start,end] for a room, or null if it is free */
+function clash(r,s){
+  var taken = s.date===iso(dayFromNow(1)) ? r.booked.slice() : [];
+  state.bookings.forEach(function(k){if(k.roomId===r.id && k.date===s.date) taken.push([k.start,k.end]);});
+  return taken.filter(function(t){return overlaps(s.start,s.end,t[0],t[1]);})[0] || null;
+}
+function ownClash(s){return state.bookings.filter(function(k){return k.date===s.date && overlaps(s.start,s.end,k.start,k.end);})[0]||null;}
+function canBook(r,s){return r && s && r.cap>=s.size && !clash(r,s);}
+function labels(r){return '<div class="labels">'+r.f.map(function(i){return '<span class="Label Label--secondary">'+FACILITIES[i]+'</span>';}).join('')+'</div>';}
+function icon(size){return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 10h18M5 10v9M19 10v9M8 10V6h8v4M9 19v-5M15 19v-5"/></svg>';}
+function facts(list){return list.map(function(x){return '<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>';}).join('');}
+function bookingFacts(r,s){return [['Room',r.code],['Building',BUILDINGS[r.b].name+', '+r.floor.toLowerCase()],['Date',longDate(s.date)],['Time',range(s.start,s.end)],['Group size',people(s.size)]];}
+
+/* ---------- Form errors ---------- */
+function showErrors(boxId,fields,errors){
+  fields.forEach(function(f){
+    var found=errors.filter(function(e){return e.field===f;})[0], el=$(f), msg=$(f+'-error');
+    if(found){el.setAttribute('aria-invalid','true');msg.textContent=found.msg;msg.hidden=false;}
+    else{el.removeAttribute('aria-invalid');msg.textContent='';msg.hidden=true;}
+  });
+  var box=$(boxId);
+  if(!errors.length){box.innerHTML='';return;}
+  box.innerHTML='<div class="flash flash-error mb-3" role="alert" tabindex="-1"><h2 class="h5 mb-1">Please fix '+(errors.length===1?'this problem':'these '+errors.length+' problems')+'</h2><ul class="ml-3">'+
+    errors.map(function(e){return '<li><button type="button" class="btn-link text-left color-fg-default text-underline" id="fix-'+e.field+'" data-focus="'+e.field+'">'+esc(e.msg)+'</button></li>';}).join('')+'</ul></div>';
+  box.firstChild.focus();
+}
+
+/* ---------- Screen 1: home ---------- */
+function fillOptions(){
+  var s='<option value="">Choose</option>', e=s, t;
+  for(t=8;t<=21;t+=0.5) s+='<option value="'+t+'">'+label12(t)+'</option>';
+  for(t=8.5;t<=22;t+=0.5) e+='<option value="'+t+'">'+label12(t)+'</option>';
+  $('start').innerHTML=s; $('end').innerHTML=e;
+  var g='<option value="">Choose group size</option>';
+  for(t=1;t<=10;t++) g+='<option value="'+t+'">'+people(t)+'</option>';
+  $('size').innerHTML=g;
+  $('building').innerHTML='<option value="all">All buildings</option>'+Object.keys(BUILDINGS).map(function(k){return '<option value="'+k+'">'+BUILDINGS[k].name+'</option>';}).join('');
+  $('facility-filters').innerHTML=FACILITIES.map(function(f,i){var id='facility-'+f.toLowerCase().replace(/ /g,'-');return '<label class="check" for="'+id+'"><input type="checkbox" id="'+id+'" value="'+i+'"> '+f+'</label>';}).join('');
+}
+function renderHome(){
+  $('date').min=iso(dayFromNow(0)); $('date').max=iso(dayFromNow(14));
+  $('date-hint').textContent='Tomorrow is '+longDate(iso(dayFromNow(1)))+'.';
+  ['date','start','end','size'].forEach(function(k){$(k).value=state.form[k];});
+  showErrors('search-errors',['date','start','end','size'],[]);
+}
+$('search-form').addEventListener('input',function(e){if(e.target.id in state.form) state.form[e.target.id]=e.target.value;});
+$('search-form').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var f=state.form; ['date','start','end','size'].forEach(function(k){f[k]=$(k).value;});
+  var errs=[], today=iso(dayFromNow(0)), now=new Date(), a=+f.start, b=+f.end;
+  function err(field,msg){errs.push({field:field,msg:msg});}
+  if(!f.date) err('date','Enter a full date, for example tomorrow’s date.');
+  else if(f.date<today) err('date','That date has passed. Choose today or a later date.');
+  else if(f.date>iso(dayFromNow(14))) err('date','Choose a date within the next 14 days.');
+  if(!f.start) err('start','Choose a start time.');
+  else if(f.date===today && a<=now.getHours()+now.getMinutes()/60) err('start','That time has passed today. Choose a later start time or another date.');
+  if(!f.end) err('end','Choose an end time.');
+  else if(f.start && b<=a) err('end','Choose an end time later than the start time.');
+  else if(f.start && b-a>3) err('end','Bookings can be up to 3 hours. Choose an earlier end time.');
+  if(!f.size) err('size','Choose how many people are coming.');
+  showErrors('search-errors',['date','start','end','size'],errs);
+  if(errs.length) return;
+  state.search={date:f.date,start:a,end:b,size:+f.size};
+  state.resultsNotice='';
+  go('results');
+});
+
+/* ---------- Screen 2: results ---------- */
+function matchesFilters(r){
+  return (state.building==='all'||r.b===state.building) && state.facilities.every(function(i){return r.f.indexOf(i)>-1;});
+}
+function row(r,taken){
+  var b=BUILDINGS[r.b];
+  return '<li class="Box-row"><div class="room-row"><div class="thumb rounded-2 border '+b.tone+'">'+icon(30)+'</div><div class="grow">'+
+    '<h3 class="h4 mb-0">Room '+r.code+'</h3><p class="mb-1 color-fg-muted">'+b.name+' · '+r.floor+' · Seats '+r.cap+'</p>'+
+    '<p class="mb-2">'+(taken?'<span class="Label Label--attention">Booked '+range(taken[0],taken[1])+'</span>':'<span class="Label Label--success">Available</span>')+'</p>'+
+    (taken?'':labels(r)+'<a href="#room" class="btn btn-block mt-2" id="view-room-'+r.id+'" data-room="'+r.id+'">View room '+r.code+'</a>')+
+    '</div></div></li>';
+}
+function renderResults(){
+  var s=state.search;
+  $('search-summary').textContent=longDate(s.date)+', '+range(s.start,s.end)+', '+people(s.size);
+  $('results-notice').innerHTML=state.resultsNotice?'<div class="flash flash-warn mb-3">'+esc(state.resultsNotice)+'</div>':'';
+  $('building').value=state.building;
+  [].forEach.call(document.querySelectorAll('#facility-filters input'),function(c){c.checked=state.facilities.indexOf(+c.value)>-1;});
+  drawList();
+}
+function drawList(){
+  var s=state.search, fit=ROOMS.filter(function(r){return r.cap>=s.size && matchesFilters(r);});
+  var free=fit.filter(function(r){return !clash(r,s);}), busy=fit.filter(function(r){return clash(r,s);});
+  $('filter-count').textContent=(state.building==='all'?0:1)+state.facilities.length;
+  $('result-count').textContent=free.length+(free.length===1?' room':' rooms')+' available';
+  $('available-list').innerHTML=free.length?'<ul class="Box color-bg-default list-style-none mb-3">'+free.map(function(r){return row(r);}).join('')+'</ul>':
+    '<div class="Box color-bg-default mb-3"><div class="blankslate"><h3 class="blankslate-heading">No rooms match</h3><p>Clear your filters, or use Change search to try another time or group size.</p></div></div>';
+  $('unavailable-list').innerHTML=busy.length?'<h2 class="h4 mb-2">Already booked at this time</h2><ul class="Box color-bg-default list-style-none">'+busy.map(function(r){return row(r,clash(r,s));}).join('')+'</ul>':'';
+}
+$('building').addEventListener('change',function(){state.building=this.value;drawList();});
+$('facility-filters').addEventListener('change',function(){
+  state.facilities=[].map.call(this.querySelectorAll('input:checked'),function(c){return +c.value;});drawList();
+});
+$('clear-filters').addEventListener('click',function(){state.building='all';state.facilities=[];renderResults();});
+
+/* ---------- Screen 3: room details ---------- */
+function renderRoom(){
+  var r=room(state.roomId), s=state.search, b=BUILDINGS[r.b], ok=canBook(r,s);
+  $('h-room').textContent='Room '+r.code; $('crumb-room').textContent='Room '+r.code;
+  var why = r.cap<s.size ? 'This room seats '+r.cap+', which is too small for your group.' : 'This room is already booked for some of your chosen time.';
+  $('room-body').innerHTML='<div class="layout room-layout"><div>'+
+    '<div class="photo rounded-2 border mb-3 '+b.tone+'" role="img" aria-label="Photo placeholder for room '+r.code+'">'+icon(72)+'<span class="mt-2" aria-hidden="true">Photo coming soon</span></div>'+
+    '<p>'+r.about+'</p><button type="button" class="btn-link mb-3" id="view-floor-plan">View floor plan</button></div><div>'+
+    '<div class="Box color-bg-default mb-3"><div class="Box-header"><h2 class="Box-title">Room information</h2></div><div class="Box-body"><dl class="facts">'+
+    facts([['Building',b.name],['Area',b.area],['Floor',r.floor],['Capacity','Up to '+r.cap+' people']])+'</dl></div>'+
+    '<div class="Box-row"><h2 class="h5 mb-2">Facilities</h2>'+labels(r)+'</div></div>'+
+    '<div class="Box color-bg-default p-3"><p class="mb-2"><strong>'+esc(longDate(s.date))+'</strong><br>'+range(s.start,s.end)+', '+people(s.size)+'</p>'+
+    (ok?'<a href="#confirm" class="btn btn-primary btn-block" id="continue-booking">Continue to booking</a>'
+       :'<div class="flash flash-warn">'+why+' Go back to results to choose another.</div>')+
+    '<button type="button" class="btn-link mt-3" id="report-problem">Report a problem with this room</button></div></div></div>';
+  $('view-floor-plan').addEventListener('click',notReady);
+  $('report-problem').addEventListener('click',notReady);
+}
+
+/* ---------- Screen 4: confirm ---------- */
+function renderConfirm(){
+  $('confirm-summary').innerHTML=facts(bookingFacts(room(state.roomId),state.search));
+  $('title').value=state.draft.title; $('rules').checked=state.draft.rules;
+  showErrors('confirm-errors',['title','rules'],[]);
+}
+$('confirm-form').addEventListener('input',function(){state.draft={title:$('title').value,rules:$('rules').checked};});
+$('confirm-form').addEventListener('change',function(){state.draft={title:$('title').value,rules:$('rules').checked};});
+$('confirm-form').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var s=state.search, r=room(state.roomId), title=$('title').value.trim(), errs=[];
+  if(!s||!r) return;
+  if(title.length<3) errs.push({field:'title',msg:title?'Use at least 3 characters for the booking name.':'Enter a booking name, for example "Biology group project".'});
+  if(!$('rules').checked) errs.push({field:'rules',msg:'Tick the box to agree to the study room rules.'});
+  showErrors('confirm-errors',['title','rules'],errs);
+  if(errs.length) return;
+  var mine=ownClash(s);
+  if(mine){
+    $('confirm-errors').innerHTML='<div class="flash flash-error mb-3" role="alert" tabindex="-1">You already have room '+room(mine.roomId).code+' booked from '+range(mine.start,mine.end)+' that day. Change your time, or cancel that booking in My bookings.</div>';
+    $('confirm-errors').firstChild.focus(); return;
+  }
+  if(!canBook(r,s)){state.resultsNotice='Room '+r.code+' is no longer available. Choose another room.';go('results');return;}
+  var p=s.date.split('-'), no=state.nextNo++;
+  var k={no:no,ref:'SN-'+p[2]+p[1]+'-'+(4800+no*17),roomId:r.id,date:s.date,start:s.start,end:s.end,size:s.size,title:title};
+  state.bookings.push(k); state.lastRef=k.ref;
+  state.roomId=null; state.draft={title:'',rules:false};
+  go('success');
+});
+
+/* ---------- Screen 5: success ---------- */
+function lastBooking(){return state.bookings.filter(function(k){return k.ref===state.lastRef;})[0];}
+function renderSuccess(){
+  var k=lastBooking();
+  $('success-ref').textContent=k.ref;
+  $('success-summary').innerHTML=facts([['Booking name',k.title]].concat(bookingFacts(room(k.roomId),k)));
+}
+
+/* ---------- Screen 6: my bookings ---------- */
+function renderBookings(){
+  $('bookings-notice').innerHTML=state.notice?'<div class="flash mb-3">'+esc(state.notice)+'</div>':'';
+  if(!state.bookings.length){
+    $('bookings-list').innerHTML='<div class="Box color-bg-default"><div class="blankslate"><h2 class="blankslate-heading">No bookings yet</h2><p>Rooms you book will appear here.</p><a href="#home" class="btn btn-primary" id="find-first-room">Search for a room</a></div></div>';
+    return;
+  }
+  var sorted=state.bookings.slice().sort(function(a,b){return a.date===b.date?a.start-b.start:(a.date<b.date?-1:1);});
+  $('bookings-list').innerHTML='<ul class="Box color-bg-default list-style-none mb-3">'+sorted.map(function(k){
+    var r=room(k.roomId), what=r.code+', '+longDate(k.date)+' at '+time(k.start);
+    return '<li class="Box-row" id="booking-'+k.no+'"><p class="mb-1"><span class="Label Label--success">Confirmed</span></p>'+
+      '<h2 class="h4 mb-2">'+esc(k.title)+'</h2><dl class="facts mb-3">'+facts([['Reference',k.ref]].concat(bookingFacts(r,k)))+'</dl>'+
+      (state.pendingCancel===k.no
+       ?'<div class="flash flash-warn"><p id="cancel-question-'+k.no+'" tabindex="-1">Cancel your booking for '+esc(what)+'? Someone else will be able to book the room.</p><div class="actions">'+
+        '<button type="button" class="btn btn-danger" id="confirm-cancel-'+k.no+'" data-confirm-cancel="'+k.no+'">Yes, cancel this booking</button>'+
+        '<button type="button" class="btn" id="keep-booking-'+k.no+'" data-keep="'+k.no+'">Keep booking</button></div></div>'
+       :'<button type="button" class="btn btn-danger" id="cancel-booking-'+k.no+'" data-cancel="'+k.no+'">Cancel '+esc(what)+'</button>')+'</li>';
+  }).join('')+'</ul><a href="#home" class="btn btn-primary" id="find-another-room">Find another room</a>';
+}
+$('bookings-list').addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  var d=b.dataset;
+  if(d.cancel){state.pendingCancel=+d.cancel;state.notice='';renderBookings();$('cancel-question-'+d.cancel).focus();}
+  else if(d.keep){state.pendingCancel=null;renderBookings();$('cancel-booking-'+d.keep).focus();}
+  else if(d.confirmCancel){
+    state.bookings=state.bookings.filter(function(k){return k.no!==+d.confirmCancel;});
+    state.pendingCancel=null;state.notice='Booking cancelled.';updateCount();renderBookings();$('h-bookings').focus();
+  }
+});
+
+/* ---------- "Not in the prototype" message ---------- */
+function notReady(e){
+  var src=e.currentTarget;
+  $('soon').innerHTML='<div class="flash mb-3 d-flex flex-items-center flex-justify-between" style="gap:12px"><span>This part isn’t in the prototype yet.</span><button type="button" class="btn btn-sm" id="close-message">Close message</button></div>';
+  $('close-message').addEventListener('click',function(){$('soon').innerHTML='';if(document.contains(src)) src.focus();});
+  $('soon').scrollIntoView({block:'nearest'});
+}
+[].forEach.call(document.querySelectorAll('[data-soon]'),function(b){b.addEventListener('click',notReady);});
+
+/* ---------- Routing: every screen has its own #hash ---------- */
+var TITLES={home:'Find a room',results:'Available rooms',room:'Room details',confirm:'Confirm booking',success:'Room booked',bookings:'My bookings'};
+var RENDER={home:renderHome,results:renderResults,room:renderRoom,confirm:renderConfirm,success:renderSuccess,bookings:renderBookings};
+var current=null;
+function updateCount(){$('booking-count').textContent=state.bookings.length;}
+function go(name){if(location.hash==='#'+name) route(); else location.hash=name;}
+/* Stops people landing on a screen before the earlier steps are done */
+function allowed(n){
+  if(n==='results') return state.search?n:'home';
+  if(n==='room'||n==='confirm'){
+    if(!state.search) return 'home';
+    if(!state.roomId) return 'results';
+    if(n==='confirm' && !canBook(room(state.roomId),state.search)) return 'room';
+  }
+  if(n==='success') return lastBooking()?n:'home';
+  return n;
+}
+function route(){
+  var asked=location.hash.slice(1), name=TITLES.hasOwnProperty(asked)?asked:'home', ok=allowed(name);
+  if(ok!==asked && (asked||ok!=='home')){
+    try{history.replaceState(null,'','#'+ok);}catch(err){location.hash=ok;}
+  }
+  if(current==='bookings' && ok!=='bookings'){state.notice='';state.pendingCancel=null;}
+  $('soon').innerHTML='';
+  Object.keys(TITLES).forEach(function(k){$('screen-'+k).hidden=k!==ok;});
+  updateCount(); RENDER[ok]();
+  var tab = ok==='bookings'?'nav-bookings':'nav-find';
+  ['nav-find','nav-bookings'].forEach(function(id){if(id===tab)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');});
+  document.title=TITLES[ok]+' – StudyNook';
+  if(current!==null){window.scrollTo(0,0);$('h-'+ok).focus({preventScroll:true});}
+  current=ok;
+}
+document.addEventListener('click',function(e){
+  var pick=e.target.closest('[data-room]');
+  if(pick){
+    if(state.roomId!==pick.dataset.room) state.draft={title:state.draft.title,rules:false};
+    state.roomId=pick.dataset.room; state.resultsNotice='';
+  }
+  var f=e.target.closest('[data-focus]');
+  if(f) $(f.dataset.focus).focus();
+});
+$('skip-to-content').addEventListener('click',function(){var h=document.querySelector('main section:not([hidden]) h1');h.focus();});
+$('reset-prototype').addEventListener('click',function(e){
+  e.preventDefault();
+  state=freshState(); $('search-form').reset(); $('confirm-form').reset(); setFilters(); go('home'); route(); window.scrollTo(0,0);
+});
+/* Filters stay open on laptop widths and fold away on phones */
+var wide=window.matchMedia('(min-width:860px)');
+function setFilters(){$('filters').open=wide.matches;}
+if(wide.addEventListener) wide.addEventListener('change',setFilters);
+
+fillOptions(); setFilters();
+window.addEventListener('hashchange',route);
+route();
+})();
+</script>
+</body>
+</html>
